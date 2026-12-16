@@ -29,6 +29,9 @@ b {
 	font-size: 21px;
 	letter-spacing: -0.8px;
 }
+svg {
+	width: 19px;
+}
 b svg,
 em,
 small {
@@ -56,9 +59,6 @@ nav button {
 	background: transparent;
 	border-color: transparent;
 	color: #aaa9ba;
-}
-svg {
-	width: 19px;
 }
 button:hover,
 a:hover,

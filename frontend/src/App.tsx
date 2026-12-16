@@ -1,3 +1,4 @@
+import { NarratedVideo } from "./NarratedVideo";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import {
@@ -10,7 +11,11 @@ import {
 	Film,
 	RefreshCw,
 } from "lucide-react";
-const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
+const base = (
+	import.meta.env.VITE_API_BASE_URL ||
+	(import.meta.env.PROD ? "/api" : "http://localhost:8000/api")
+).replace(/\/+$/, "");
+const localMedia = import.meta.env.DEV && base === "http://localhost:8000/api";
 const api = axios.create({ baseURL: base, timeout: 150000 });
 type Scene = {
 	id: string;
@@ -69,7 +74,7 @@ export default function App() {
 		api
 			.get("/voices")
 			.then((r) => V(r.data))
-			.catch(() => E("Start the backend and refresh this page."));
+			.catch(() => E("Could not load narrators. Refresh the page to retry."));
 	}, []);
 	async function act(fn: () => Promise<void>) {
 		B(true);
@@ -252,7 +257,7 @@ export default function App() {
 										{x.duration ? "s" : ""}
 									</p>
 									{page === "Gallery" ? (
-										<video
+										<NarratedVideo
 											crossOrigin="anonymous"
 											controls
 											poster={`${base}/gallery/${x.id}/jpg`}
@@ -264,7 +269,7 @@ export default function App() {
 												label="English"
 												src={`${base}/gallery/${x.id}/vtt`}
 											/>
-										</video>
+										</NarratedVideo>
 									) : (
 										<div className="flex gap-3">
 											<button
@@ -418,9 +423,20 @@ export default function App() {
 							<h1>{p.title}</h1>
 							{p.output_video_path && !dirty && (
 								<article>
-									<video
+									<NarratedVideo
 										crossOrigin="anonymous"
 										controls
+										key={p.output_video_path}
+										narration={
+											localMedia
+												? `${base + path}/narration?v=${p.output_video_path}`
+												: undefined
+										}
+										alternate={
+											localMedia
+												? `${base + path}/browser-video?v=${p.output_video_path}`
+												: undefined
+										}
 										src={`${base + path}/video?v=${p.output_video_path}`}
 									>
 										<track
@@ -429,7 +445,7 @@ export default function App() {
 											label="English"
 											src={`${base + path}/captions?v=${p.output_video_path}`}
 										/>
-									</video>
+									</NarratedVideo>
 									<p>
 										{p.duration.toFixed(2)}s ·{" "}
 										{p.orientation === "portrait" ? "720 × 1280" : "1280 × 720"}{" "}
@@ -517,8 +533,14 @@ export default function App() {
 											),
 										)}
 										{s.audio_path && !dirty && (
-											// biome-ignore lint/a11y/useMediaCaption: Editable transcript directly precedes this preview.
-											<audio controls src={`${url}/audio?v=${s.audio_path}`} />
+											<div>
+												<strong>Scene narration</strong>
+												{/* biome-ignore lint/a11y/useMediaCaption: Editable transcript directly precedes this preview. */}
+												<audio
+													controls
+													src={`${url}/audio?v=${s.audio_path}`}
+												/>
+											</div>
 										)}
 										<button
 											type="button"
