@@ -9,13 +9,19 @@ url = os.getenv(
 if not make_url(url).database.endswith(("_test", "test.db")):
     raise RuntimeError("Require isolated test database")
 os.environ.update(
-    DATABASE_URL=url, REEL_STORAGE=temp.name, GEMINI_API_KEY="", PEXELS_API_KEY="",POLLINATIONS_API_KEY=""
+    DATABASE_URL=url,
+    REEL_STORAGE=temp.name,
+    GEMINI_API_KEY="",
+    PEXELS_API_KEY="",
+    POLLINATIONS_API_KEY="",
 )
 from alembic.config import Config
 from alembic import command
 
 command.upgrade(Config("alembic.ini"), "head")
 
-def pytest_sessionfinish(session,exitstatus):
- from app.database import engine
- engine.dispose()
+
+def pytest_sessionfinish(session, exitstatus):
+    from app.database import engine
+
+    engine.dispose()
