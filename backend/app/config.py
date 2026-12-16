@@ -27,10 +27,10 @@ def binaries():
 
 FPS = int(os.getenv("RENDER_FPS", "24"))
 VOICES = {
-    "en-US-GuyNeural": "American Â· Guy",
-    "en-US-AriaNeural": "American Â· Aria",
-    "en-GB-OliverNeural": "British Â· Oliver",
-    "en-GB-HollieNeural": "British Â· Hollie",
-    "en-IN-PrabhatNeural": "Indian Â· Prabhat",
-    "en-IN-NeerjaNeural": "Indian Â· Neerja",
+    "en-US-GuyNeural": "American - Guy",
+    "en-US-AriaNeural": "American - Aria",
+    "en-GB-OliverNeural": "British - Oliver",
+    "en-GB-HollieNeural": "British - Hollie",
+    "en-IN-PrabhatNeural": "Indian - Prabhat",
+    "en-IN-NeerjaNeural": "Indian - Neerja",
 }

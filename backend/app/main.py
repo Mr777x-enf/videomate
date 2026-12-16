@@ -168,17 +168,28 @@ def edit(pid: UUID, b: Edit, db: DB) -> dict:
 
 
 @app.post("/api/projects/{pid}/scenes/{sid}/regenerate", status_code=202)
-def replace(pid: UUID, sid: UUID, db: DB) -> dict:
+def replace(
+    pid: UUID,
+    sid: UUID,
+    db: DB,
+    provider: Literal["pollinations", "pexels"] = "pollinations",
+) -> dict:
     p = get(db, pid, True)
     scene(p, sid)
+    if provider == "pollinations":
+        raise HTTPException(503, "Pollinations is pending free-credit verification.")
     return enqueue(db, p, "visual", sid)
 
 
 @app.post("/api/projects/{pid}/assets", status_code=202)
-def assets(pid: UUID, db: DB) -> dict:
+def assets(
+    pid: UUID, db: DB, provider: Literal["pollinations", "pexels"] = "pollinations"
+) -> dict:
     p = get(db, pid, True)
     if not p.scenes:
         raise HTTPException(409, "Generate storyboard first")
+    if provider == "pollinations":
+        raise HTTPException(503, "Pollinations is pending free-credit verification.")
     return enqueue(db, p, "assets")
 
 
@@ -229,8 +240,37 @@ def gallery() -> list[dict]:
 
 
 @app.get("/api/gallery/{pid}/{kind}")
-def sample(pid: UUID, kind: Literal["mp4", "jpg"]):
+def sample(pid: UUID, kind: Literal["mp4", "jpg", "vtt"]):
     path = samples / f"{pid}.{kind}"
     if not path.is_file():
         raise HTTPException(404)
     return FileResponse(path)
+
+
+def subtitles(scenes):
+    from html import escape
+
+    def timestamp(t):
+        ms = round(t * 1000)
+        return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02}.{ms % 1000:03}"
+
+    start = 0
+    lines = ["WEBVTT", ""]
+    for s in scenes:
+        end = start + (s.audio_duration or 0)
+        lines.extend(
+            [
+                f"{timestamp(start)} --> {timestamp(end)}",
+                escape(" ".join(s.narration.split())),
+                "",
+            ]
+        )
+        start = end
+    return "\n".join(lines)
+
+
+@app.get("/api/projects/{pid}/captions")
+def captions(pid: UUID, db: DB):
+    from fastapi import Response
+
+    return Response(subtitles(get(db, pid).scenes), media_type="text/vtt")

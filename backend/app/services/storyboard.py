@@ -1,3 +1,4 @@
+from pydantic import TypeAdapter
 import os, json, time
 from google import genai
 from google.genai import types, errors
@@ -34,7 +35,7 @@ def generate(b):
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
-                        response_schema=list[SceneText],
+                        response_json_schema=TypeAdapter(list[SceneText]).json_schema(),
                     ),
                 )
                 return validate_board(json.loads(result.text or "[]"), b.scene_count)

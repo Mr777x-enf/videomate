@@ -41,20 +41,23 @@ def render(project, tick):
         for i, s in enumerate(project.scenes):
             with ExitStack() as stack:
                 audio = stack.enter_context(AudioFileClip(str(safe(s.audio_path))))
-                clip = stack.enter_context(
-                    VideoFileClip(str(safe(s.visual_path)), audio=False)
-                )
-                scale = max(w / clip.w, h / clip.h)
-                clip = clip.resized((round(clip.w * scale), round(clip.h * scale)))
-                clip = clip.cropped(
-                    x_center=clip.w / 2, y_center=clip.h / 2, width=w, height=h
-                )
+                path = safe(s.visual_path)
+                if path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+                    from .stills import motion
+
+                    clip = stack.enter_context(
+                        motion(path, w, h, audio.duration, i % 2)
+                    )
+                else:
+                    clip = stack.enter_context(VideoFileClip(str(path), audio=False))
+                    scale = max(w / clip.w, h / clip.h)
+                    clip = clip.resized((round(clip.w * scale), round(clip.h * scale)))
+                    clip = clip.cropped(
+                        x_center=clip.w / 2, y_center=clip.h / 2, width=w, height=h
+                    )
+                    clip = clip.with_effects([vfx.Loop(duration=audio.duration)])
                 clip = clip.with_effects(
-                    [
-                        vfx.Loop(duration=audio.duration),
-                        vfx.FadeIn(0.14),
-                        vfx.FadeOut(0.14),
-                    ]
+                    [vfx.FadeIn(0.18), vfx.FadeOut(0.18)]
                 ).with_audio(audio)
                 target = f"{d}/{i}.mp4"
                 clip.write_videofile(
@@ -82,7 +85,15 @@ def render(project, tick):
                 "concat",
                 "-i",
                 "clips.txt",
-                "-c",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-threads",
+                "2",
+                "-r",
+                str(FPS),
+                "-c:a",
                 "copy",
                 "-movflags",
                 "+faststart",
@@ -90,7 +101,7 @@ def render(project, tick):
             ],
             cwd=d,
             check=True,
-            timeout=120,
+            timeout=360,
         )
         tracks, duration = probe(output)
         v = tracks["video"]

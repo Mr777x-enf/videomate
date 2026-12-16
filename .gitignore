@@ -16,3 +16,5 @@ __pycache__/
 Thumbs.db
 tmp/
 .ruff_cache/
+
+/Microsoft/Windows/PowerShell/ModuleAnalysisCache
