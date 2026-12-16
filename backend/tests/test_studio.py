@@ -102,6 +102,32 @@ def test_flow(monkeypatch):
         run(r)
         assert len(c.get(path).json()["scenes"]) == 3
         run(c.post(path + "/assets?provider=pexels"))
+        from app.services import pollinations
+        from PIL import Image
+        import io, httpx
+        from contextlib import nullcontext
+
+        image = io.BytesIO()
+        Image.new("RGB", (640, 360)).save(image, "PNG")
+        monkeypatch.setenv("POLLINATIONS_API_KEY", "test")
+        monkeypatch.setenv("POLLINATIONS_FREE_CREDITS_ONLY", "true")
+
+        def stream(method, url, params, **kwargs):
+            assert params["width"] > params["height"]
+            assert "Sunrise" in url
+            return nullcontext(
+                httpx.Response(
+                    200, content=image.getvalue(), headers={"content-type": "image/png"}
+                )
+            )
+
+        monkeypatch.setattr(pollinations.httpx, "stream", stream)
+        before = c.get(path).json()["scenes"]
+        run(c.post(path + "/scenes/" + before[0]["id"] + "/regenerate"))
+        after = c.get(path).json()["scenes"]
+        assert after[0]["visual_path"].endswith(".jpg")
+        assert after[0]["audio_path"] == before[0]["audio_path"]
+        assert after[1] == before[1]
         rows = board(3)
         rows[0].narration = "An edit"
         result = c.put(
@@ -147,3 +173,20 @@ def test_motion(tmp_path):
         assert clip.duration == 2.379
         assert clip.get_frame(0).shape == (320, 180, 3)
         assert not np.array_equal(clip.get_frame(0), clip.get_frame(2))
+
+
+@pytest.mark.parametrize("code", [401, 402, 429, 503])
+def test_image_error(monkeypatch, code):
+    from app.services import pollinations
+    import httpx
+    from contextlib import nullcontext
+
+    monkeypatch.setenv("POLLINATIONS_API_KEY", "test")
+    monkeypatch.setenv("POLLINATIONS_FREE_CREDITS_ONLY", "true")
+    monkeypatch.setattr(
+        httpx, "stream", lambda *a, **kw: nullcontext(httpx.Response(code))
+    )
+    with pytest.raises(storyboard.Problem):
+        pollinations.generate(
+            board(3)[0], NS(orientation="portrait", visual_style="Film")
+        )

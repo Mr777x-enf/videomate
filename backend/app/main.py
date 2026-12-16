@@ -73,7 +73,7 @@ def detail(p):
     )
 
 
-def enqueue(db, p, kind, sid=None):
+def enqueue(db, p, kind, sid=None, provider="pollinations"):
     p.status = "running"
     j = Job(
         project_id=p.id,
@@ -91,7 +91,7 @@ def enqueue(db, p, kind, sid=None):
     except IntegrityError:
         raise HTTPException(409, "Job already running")
     result = data(j)
-    jobs.pool.submit(jobs.work, j.id, sid)
+    jobs.pool.submit(jobs.work, j.id, sid, provider)
     return result
 
 
@@ -176,9 +176,7 @@ def replace(
 ) -> dict:
     p = get(db, pid, True)
     scene(p, sid)
-    if provider == "pollinations":
-        raise HTTPException(503, "Pollinations is pending free-credit verification.")
-    return enqueue(db, p, "visual", sid)
+    return enqueue(db, p, "visual", sid, provider)
 
 
 @app.post("/api/projects/{pid}/assets", status_code=202)
@@ -188,9 +186,7 @@ def assets(
     p = get(db, pid, True)
     if not p.scenes:
         raise HTTPException(409, "Generate storyboard first")
-    if provider == "pollinations":
-        raise HTTPException(503, "Pollinations is pending free-credit verification.")
-    return enqueue(db, p, "assets")
+    return enqueue(db, p, "assets", provider=provider)
 
 
 @app.post("/api/projects/{pid}/render", status_code=202)

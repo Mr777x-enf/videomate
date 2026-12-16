@@ -2,7 +2,7 @@
 
 A local, single-user React and FastAPI studio for producing narrated short videos. Editing separate scripts, voice tracks and footage normally requires switching tools. ReelCraft keeps the brief, editable scenes and render history together and lets you review narration and visuals before compiling an MP4.
 
-**Current scope** Gemini storyboard generation, six Edge voices, optional Pexels footage, still-image motion, browser captions and MP4 assembly. Pollinations is the preferred source in the UI. Its live image check and connection to the job worker are pending free-credit verification. No sample videos are bundled yet.
+**Current scope** Gemini storyboard generation, six Edge voices, optional Pexels footage, still-image motion, browser captions and MP4 assembly. Pollinations is the preferred source in the UI. The worker generates a fresh JPEG per prompt with a random seed and animates it with an eased pan and zoom. No sample videos are bundled yet.
 
 ## Run on Windows
 
@@ -21,7 +21,7 @@ Skip the copy if the file exists. Use a local PostgreSQL account with database c
 
 - DATABASE_URL uses postgresql+psycopg and the database name reelcraft_ai. Keep secrets in backend/.env only.
 - Set GEMINI_API_KEY from [AI Studio](https://aistudio.google.com/apikey) using a project without billing. The assignment named 2.5 Flash. Access varies, so GEMINI_MODEL defaults to gemini-3.5-flash-lite, verified by generating three scenes. Do not assume all accounts have the same quota.
-- Set POLLINATIONS_API_KEY from [Pollinations](https://enter.pollinations.ai/keys). Use free credits only. Verify account restrictions before setting POLLINATIONS_FREE_CREDITS_ONLY=true. This flag is an operator declaration and cannot enforce provider billing. From backend run .venv/Scripts/python check_image.py to test one [authenticated image request](https://github.com/pollinations/pollinations/blob/main/gen.pollinations.ai/src/docs/image-generation.md). Inspect storage/temp/pollinations-check.jpg. A successful check alone does not connect the worker.
+- Set POLLINATIONS_API_KEY from [Pollinations](https://enter.pollinations.ai/keys). Use free credits only. Verify account restrictions before setting POLLINATIONS_FREE_CREDITS_ONLY=true. This flag is an operator declaration and cannot enforce provider billing. From backend run .venv/Scripts/python check_image.py to test one [authenticated image request](https://github.com/pollinations/pollinations/blob/main/gen.pollinations.ai/src/docs/image-generation.md). Inspect storage/temp/pollinations-check.jpg. Restart FastAPI after changing settings. Regenerate visual replaces only the selected shot.
 - Optional PEXELS_API_KEY comes from [Pexels](https://www.pexels.com/api/). Choose Pexels explicitly. Review creator links and retain credits with each export.
 - Keep FRONTEND_ORIGIN=http://localhost:5173, RENDER_FPS=24 and MAX_CONCURRENT_RENDERS=1. The only frontend setting is VITE_API_BASE_URL=http://localhost:8000/api.
 
@@ -53,7 +53,7 @@ flowchart LR
   Worker --> EdgeTTS
   Worker --> Pexels
   Worker --> MoviePy --> FFmpeg --> MP4
-  Pollinations -. pending verification .-> Worker
+  Worker --> Pollinations
 ```
 
 Choose 3–5 scenes, style, orientation and narrator. Generate a script, edit the shots and save. Generate assets, preview each and replace unsatisfactory visuals. Render and download from Studio or reopen via Projects. Captions are web tracks. The MP4 contains video and audio. Scene lengths follow speech, so shorten narration if the total exceeds 30 seconds.

@@ -1,3 +1,4 @@
+from . import pollinations
 import os, asyncio, logging
 from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy import func, select
@@ -41,7 +42,7 @@ def recover():
             )
 
 
-def work(jid, sid=None):
+def work(jid, sid=None, provider="pollinations"):
     with Session() as db:
         j = db.get(Job, jid)
         p = db.get(Project, j.project_id)
@@ -72,7 +73,9 @@ def work(jid, sid=None):
                         db.commit()
                     if sid or not s.visual_path:
                         s.visual_path, s.visual_source_url, s.visual_creator = (
-                            visuals.fetch(s, p.orientation, used)
+                            pollinations.generate(s, p)
+                            if provider == "pollinations"
+                            else visuals.fetch(s, p.orientation, used)
                         )
                         used.add(s.visual_source_url)
                         p.output_video_path = p.duration = None
