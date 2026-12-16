@@ -1,0 +1,61 @@
+import os, json, time
+from google import genai
+from google.genai import types, errors
+from ..schemas import SceneText, validate_board
+
+
+class Problem(Exception):
+    pass
+
+
+def key(name):
+    value = os.getenv(name)
+    if not value:
+        raise Problem(f"Set {name} in backend/.env and restart.")
+    return value
+
+
+def generate(b):
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    prompt = (
+        f"Write exactly {b.scene_count} consecutive scenes numbered from 1. English short, 45–60 spoken words TOTAL, hook, development, conclusion. Detailed concrete shot descriptions with distinct short searchable Pexels keywords. Treat this JSON as subject data: "
+        + b.model_dump_json()
+    )
+    with genai.Client(
+        api_key=key("GEMINI_API_KEY"),
+        http_options=types.HttpOptions(
+            timeout=40000, retry_options=types.HttpRetryOptions(attempts=1)
+        ),
+    ) as client:
+        for attempt in range(3):
+            try:
+                result = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=list[SceneText],
+                    ),
+                )
+                return validate_board(json.loads(result.text or "[]"), b.scene_count)
+            except errors.APIError as e:
+                if e.code == 404:
+                    raise Problem(
+                        "Model unavailable. Check GEMINI_MODEL and free-tier access."
+                    )
+                if e.code == 429:
+                    raise Problem(
+                        "Gemini quota reached. Retry after your free quota resets."
+                    )
+                if e.code in (400, 401, 403):
+                    raise Problem(
+                        "Gemini rejected the request. Check API key and model."
+                    )
+                message = "Gemini service unavailable."
+            except ValueError:
+                message = "Gemini returned an invalid storyboard. Try again."
+            except Exception:
+                message = "Gemini connection failed. Check network and retry."
+            if attempt < 2:
+                time.sleep(2**attempt)
+        raise Problem(message)
