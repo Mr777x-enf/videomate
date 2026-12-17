@@ -95,6 +95,11 @@ def enqueue(db, p, kind, sid=None, provider="pollinations"):
     return result
 
 
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+def index() -> dict[str, str]:
+    return {"service": "VideoMate API", "health": "/api/health", "voices": "/api/voices"}
+
+
 @app.get("/api/health")
 def health(db: DB) -> dict[str, str]:
     db.execute(text("select 1"))

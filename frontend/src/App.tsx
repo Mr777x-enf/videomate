@@ -11,10 +11,11 @@ import {
 	Film,
 	RefreshCw,
 } from "lucide-react";
-const base = (
-	import.meta.env.VITE_API_BASE_URL ||
-	(import.meta.env.PROD ? "/api" : "http://localhost:8000/api")
-).replace(/\/+$/, "");
+// Vercel proxies /api to Render through vercel.json.
+const base = import.meta.env.PROD && location.hostname.endsWith(".vercel.app")
+	? "/api"
+	: (import.meta.env.VITE_API_BASE_URL ||
+		(import.meta.env.PROD ? "/api" : "http://localhost:8000/api")).replace(/\/+$/, "");
 const localMedia = import.meta.env.DEV && base === "http://localhost:8000/api";
 const api = axios.create({ baseURL: base, timeout: 150000 });
 type Scene = {
@@ -52,6 +53,14 @@ type Project = {
 	output_video_path: string;
 	job: Job;
 };
+const defaultVoices = {
+	"en-US-GuyNeural": "American - Guy",
+	"en-US-AriaNeural": "American - Aria",
+	"en-GB-OliverNeural": "British - Oliver",
+	"en-GB-HollieNeural": "British - Hollie",
+	"en-IN-PrabhatNeural": "Indian - Prabhat",
+	"en-IN-NeerjaNeural": "Indian - Neerja",
+};
 const initial = {
 	topic: "",
 	scene_count: 3,
@@ -61,7 +70,7 @@ const initial = {
 };
 export default function App() {
 	const [form, F] = useState(initial),
-		[voices, V] = useState<Record<string, string>>({}),
+		[voices, V] = useState<Record<string, string>>(defaultVoices),
 		[page, P] = useState("Studio"),
 		[items, I] = useState<Project[]>([]),
 		[p, S] = useState<Project>(),
@@ -73,8 +82,13 @@ export default function App() {
 	useEffect(() => {
 		api
 			.get("/voices")
-			.then((r) => V(r.data))
-			.catch(() => E("Could not load narrators. Refresh the page to retry."));
+			.then(({ data }) => {
+				if (!data || typeof data !== "object" || Array.isArray(data) ||
+					!Object.keys(data).length || !Object.values(data).every(v => typeof v === "string"))
+					throw new Error("Invalid voice list");
+				V(data);
+			})
+			.catch(() => E(`Showing saved narrator choices. Could not load ${base}/voices. Check the API connection and refresh.`));
 	}, []);
 	async function act(fn: () => Promise<void>) {
 		B(true);
