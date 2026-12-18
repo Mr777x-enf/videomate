@@ -73,7 +73,7 @@ def detail(p):
     )
 
 
-def enqueue(db, p, kind, sid=None, provider="pexels"):
+def enqueue(db, p, kind, sid=None, provider="pollinations", cinematic=True):
     p.status = "running"
     j = Job(
         project_id=p.id,
@@ -91,7 +91,7 @@ def enqueue(db, p, kind, sid=None, provider="pexels"):
     except IntegrityError:
         raise HTTPException(409, "Job already running")
     result = data(j)
-    jobs.pool.submit(jobs.work, j.id, sid, provider)
+    jobs.pool.submit(jobs.work, j.id, sid, provider, cinematic)
     return result
 
 
@@ -177,7 +177,7 @@ def replace(
     pid: UUID,
     sid: UUID,
     db: DB,
-    provider: Literal["pollinations", "pexels"] = "pexels",
+    provider: Literal["pollinations", "pexels"] = "pollinations",
 ) -> dict:
     p = get(db, pid, True)
     scene(p, sid)
@@ -186,7 +186,7 @@ def replace(
 
 @app.post("/api/projects/{pid}/assets", status_code=202)
 def assets(
-    pid: UUID, db: DB, provider: Literal["pollinations", "pexels"] = "pexels"
+    pid: UUID, db: DB, provider: Literal["pollinations", "pexels"] = "pollinations"
 ) -> dict:
     p = get(db, pid, True)
     if not p.scenes:
@@ -195,11 +195,11 @@ def assets(
 
 
 @app.post("/api/projects/{pid}/render", status_code=202)
-def render(pid: UUID, db: DB) -> dict:
+def render(pid: UUID, db: DB, cinematic: bool = True) -> dict:
     p = get(db, pid, True)
     if not p.scenes or any(not s.audio_path or not s.visual_path for s in p.scenes):
         raise HTTPException(409, "Generate missing assets first")
-    return enqueue(db, p, "render")
+    return enqueue(db, p, "render", cinematic=cinematic)
 
 
 @app.get("/api/jobs/{jid}")
@@ -275,3 +275,13 @@ def captions(pid: UUID, db: DB):
     from fastapi import Response
 
     return Response(subtitles(get(db, pid).scenes), media_type="text/vtt")
+
+
+@app.get("/api/projects/{pid}/narration")
+def narration(pid: UUID, db: DB):
+    from .services.renderer import narration_file
+
+    project = get(db, pid)
+    if not project.output_video_path:
+        raise HTTPException(404, "Render the project first")
+    return FileResponse(narration_file(project), media_type="audio/wav")

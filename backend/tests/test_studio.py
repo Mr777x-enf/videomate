@@ -128,7 +128,7 @@ def test_flow(monkeypatch):
         assert after[0]["visual_path"].endswith(".jpg")
         assert after[0]["audio_path"] == before[0]["audio_path"]
         assert after[1] == before[1]
-        run(c.post(path + "/assets"))
+        run(c.post(path + "/assets?provider=pexels"))
         converted = c.get(path).json()["scenes"]
         assert all(s["visual_path"].endswith(".mp4") for s in converted)
         assert converted[0]["audio_path"] == before[0]["audio_path"]

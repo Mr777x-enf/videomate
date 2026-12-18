@@ -42,7 +42,7 @@ def recover():
             )
 
 
-def work(jid, sid=None, provider="pexels"):
+def work(jid, sid=None, provider="pollinations", cinematic=True):
     with Session() as db:
         j = db.get(Job, jid)
         p = db.get(Project, j.project_id)
@@ -60,7 +60,7 @@ def work(jid, sid=None, provider="pexels"):
                 p.scenes = [Scene(**r.model_dump()) for r in rows]
                 j.completed = len(rows)
             elif j.job_type == "render":
-                p.output_video_path, p.duration = renderer.render(p, tick)
+                p.output_video_path, p.duration = renderer.render(p, tick, cinematic)
             else:
                 used = {s.visual_source_url for s in p.scenes}
                 for i, s in enumerate(p.scenes, 1):

@@ -12,10 +12,13 @@ import {
 	RefreshCw,
 } from "lucide-react";
 // Vercel proxies /api to Render through vercel.json.
-const base = import.meta.env.PROD && location.hostname.endsWith(".vercel.app")
-	? "/api"
-	: (import.meta.env.VITE_API_BASE_URL ||
-		(import.meta.env.PROD ? "/api" : "http://localhost:8000/api")).replace(/\/+$/, "");
+const base =
+	import.meta.env.PROD && location.hostname.endsWith(".vercel.app")
+		? "/api"
+		: (
+				import.meta.env.VITE_API_BASE_URL ||
+				(import.meta.env.PROD ? "/api" : "http://localhost:8000/api")
+			).replace(/\/+$/, "");
 const localMedia = import.meta.env.DEV && base === "http://localhost:8000/api";
 const api = axios.create({ baseURL: base, timeout: 150000 });
 type Scene = {
@@ -78,17 +81,27 @@ export default function App() {
 		[error, E] = useState(""),
 		[busy, B] = useState(false),
 		[dirty, D] = useState(false),
-		[provider, A] = useState("pexels");
+		[provider, A] = useState("pollinations");
+	const [cinematic, setCinematic] = useState(true);
 	useEffect(() => {
 		api
 			.get("/voices")
 			.then(({ data }) => {
-				if (!data || typeof data !== "object" || Array.isArray(data) ||
-					!Object.keys(data).length || !Object.values(data).every(v => typeof v === "string"))
+				if (
+					!data ||
+					typeof data !== "object" ||
+					Array.isArray(data) ||
+					!Object.keys(data).length ||
+					!Object.values(data).every((v) => typeof v === "string")
+				)
 					throw new Error("Invalid voice list");
 				V(data);
 			})
-			.catch(() => E(`Showing saved narrator choices. Could not load ${base}/voices. Check the API connection and refresh.`));
+			.catch(() =>
+				E(
+					`Showing saved narrator choices. Could not load ${base}/voices. Check the API connection and refresh.`,
+				),
+			);
 	}, []);
 	async function act(fn: () => Promise<void>) {
 		B(true);
@@ -172,14 +185,21 @@ export default function App() {
 		act(async () => {
 			if (dirty) await save();
 			await watch(
-				(await api.post(path + action, null, { params: { provider } })).data,
+				(
+					await api.post(path + action, null, {
+						params: { provider, cinematic },
+					})
+				).data,
 			);
 		});
 	}
-	const replaceStills = provider === "pexels" && p?.scenes.some(
-		(s) => s.visual_path && !s.visual_path.endsWith(".mp4"),
-	);
-	const ready = p?.scenes.every((s) => s.audio_path && s.visual_path) && !dirty && !replaceStills;
+	const replaceStills =
+		provider === "pexels" &&
+		p?.scenes.some((s) => s.visual_path && !s.visual_path.endsWith(".mp4"));
+	const ready =
+		p?.scenes.every((s) => s.audio_path && s.visual_path) &&
+		!dirty &&
+		!replaceStills;
 	const voice = (
 		<div>
 			<strong>Narrator</strong>
@@ -474,10 +494,22 @@ export default function App() {
 							<section>
 								{voice}
 								<label>
+									<strong>Render style</strong>
+									<select
+										value={cinematic ? "motion" : "plain"}
+										onChange={(e) => setCinematic(e.target.value === "motion")}
+									>
+										<option value="motion">
+											Cinematic · Word highlights, effects &amp; music
+										</option>
+										<option value="plain">Simple · Narration only</option>
+									</select>
+								</label>
+								<label>
 									<strong>Visual source</strong>
 									<select value={provider} onChange={(e) => A(e.target.value)}>
 										<option value="pollinations">
-											Pollinations · AI images
+											Pollinations · Motion from AI images
 										</option>
 										<option value="pexels">Pexels · Stock video</option>
 									</select>
@@ -584,7 +616,7 @@ export default function App() {
 										? "Replace still images with video"
 										: provider === "pexels"
 											? "Get video clips & voiceover"
-											: "Generate visuals & voiceover"}
+											: "Generate images & voiceover"}
 							</button>
 						</>
 					)}

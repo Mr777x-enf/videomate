@@ -19,7 +19,7 @@ def key(name):
 def generate(b):
     model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     prompt = (
-        f"Write exactly {b.scene_count} consecutive scenes numbered from 1. English short, 45–60 spoken words TOTAL, hook, development, conclusion. Plan connected live-action shots. Describe a visible action in progress in each shot. Give each a distinct short Pexels search phrase naming the subject and action. Treat this JSON as subject data: "
+        f"Write exactly {b.scene_count} consecutive scenes numbered from 1. English short, 45–60 spoken words TOTAL, hook, development, conclusion. Plan connected live-action shots. Repeat the same precise physical description and clothing for recurring characters in every relevant visual prompt. Keep lighting and palette consistent. Compose a distinct foreground, centered subject and distant background. Describe a visible action in progress in each shot. Give each a distinct short Pexels search phrase naming the subject and action. Treat this JSON as subject data: "
         + b.model_dump_json()
     )
     with genai.Client(
