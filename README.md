@@ -2,7 +2,7 @@
 
 A local, single-user React and FastAPI studio for producing narrated short videos. Editing separate scripts, voice tracks and footage normally requires switching tools. ReelCraft keeps the brief, editable scenes and render history together and lets you review narration and visuals before compiling an MP4.
 
-**Current scope** Gemini storyboard generation, six Edge voices, optional Pexels footage, still-image motion, browser captions and MP4 assembly. Pollinations is the preferred source in the UI. The worker generates a fresh JPEG per prompt with a random seed and animates it with an eased pan and zoom. No sample videos are bundled yet.
+**Current scope** Gemini storyboards, six Edge voices, browser captions and MP4 assembly. Pexels stock video is the default and requires PEXELS_API_KEY on the backend. Choose Replace still images with video to convert an existing storyboard while keeping recorded narration and existing clips. Pollinations remains available for optional still images with pan and zoom.
 
 ## Run on Windows
 

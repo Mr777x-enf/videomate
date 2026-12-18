@@ -73,7 +73,7 @@ def detail(p):
     )
 
 
-def enqueue(db, p, kind, sid=None, provider="pollinations"):
+def enqueue(db, p, kind, sid=None, provider="pexels"):
     p.status = "running"
     j = Job(
         project_id=p.id,
@@ -177,7 +177,7 @@ def replace(
     pid: UUID,
     sid: UUID,
     db: DB,
-    provider: Literal["pollinations", "pexels"] = "pollinations",
+    provider: Literal["pollinations", "pexels"] = "pexels",
 ) -> dict:
     p = get(db, pid, True)
     scene(p, sid)
@@ -186,7 +186,7 @@ def replace(
 
 @app.post("/api/projects/{pid}/assets", status_code=202)
 def assets(
-    pid: UUID, db: DB, provider: Literal["pollinations", "pexels"] = "pollinations"
+    pid: UUID, db: DB, provider: Literal["pollinations", "pexels"] = "pexels"
 ) -> dict:
     p = get(db, pid, True)
     if not p.scenes:

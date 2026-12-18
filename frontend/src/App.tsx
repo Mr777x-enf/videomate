@@ -78,7 +78,7 @@ export default function App() {
 		[error, E] = useState(""),
 		[busy, B] = useState(false),
 		[dirty, D] = useState(false),
-		[provider, A] = useState("pollinations");
+		[provider, A] = useState("pexels");
 	useEffect(() => {
 		api
 			.get("/voices")
@@ -176,7 +176,10 @@ export default function App() {
 			);
 		});
 	}
-	const ready = p?.scenes.every((s) => s.audio_path && s.visual_path) && !dirty;
+	const replaceStills = provider === "pexels" && p?.scenes.some(
+		(s) => s.visual_path && !s.visual_path.endsWith(".mp4"),
+	);
+	const ready = p?.scenes.every((s) => s.audio_path && s.visual_path) && !dirty && !replaceStills;
 	const voice = (
 		<div>
 			<strong>Narrator</strong>
@@ -476,7 +479,7 @@ export default function App() {
 										<option value="pollinations">
 											Pollinations · AI images
 										</option>
-										<option value="pexels">Pexels · Stock footage</option>
+										<option value="pexels">Pexels · Stock video</option>
 									</select>
 								</label>
 							</section>
@@ -577,7 +580,11 @@ export default function App() {
 									? p.output_video_path
 										? "Render again"
 										: "Render MP4"
-									: "Generate visuals & voiceover"}
+									: replaceStills
+										? "Replace still images with video"
+										: provider === "pexels"
+											? "Get video clips & voiceover"
+											: "Generate visuals & voiceover"}
 							</button>
 						</>
 					)}

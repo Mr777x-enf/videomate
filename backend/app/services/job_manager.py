@@ -42,7 +42,7 @@ def recover():
             )
 
 
-def work(jid, sid=None, provider="pollinations"):
+def work(jid, sid=None, provider="pexels"):
     with Session() as db:
         j = db.get(Job, jid)
         p = db.get(Project, j.project_id)
@@ -71,7 +71,8 @@ def work(jid, sid=None, provider="pollinations"):
                             voiceover.speak(s.narration, p.narrator_voice)
                         )
                         db.commit()
-                    if sid or not s.visual_path:
+                    needs_video = provider == "pexels" and not (s.visual_path or "").endswith(".mp4")
+                    if sid or not s.visual_path or needs_video:
                         s.visual_path, s.visual_source_url, s.visual_creator = (
                             pollinations.generate(s, p)
                             if provider == "pollinations"

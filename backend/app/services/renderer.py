@@ -56,9 +56,6 @@ def render(project, tick):
                         x_center=clip.w / 2, y_center=clip.h / 2, width=w, height=h
                     )
                     clip = clip.with_effects([vfx.Loop(duration=audio.duration)])
-                clip = clip.with_effects(
-                    [vfx.FadeIn(0.18), vfx.FadeOut(0.18)]
-                ).with_audio(audio)
                 target = f"{d}/{i}.mp4"
                 clip.write_videofile(
                     target,

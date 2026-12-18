@@ -123,11 +123,16 @@ def test_flow(monkeypatch):
 
         monkeypatch.setattr(pollinations.httpx, "stream", stream)
         before = c.get(path).json()["scenes"]
-        run(c.post(path + "/scenes/" + before[0]["id"] + "/regenerate"))
+        run(c.post(path + "/scenes/" + before[0]["id"] + "/regenerate?provider=pollinations"))
         after = c.get(path).json()["scenes"]
         assert after[0]["visual_path"].endswith(".jpg")
         assert after[0]["audio_path"] == before[0]["audio_path"]
         assert after[1] == before[1]
+        run(c.post(path + "/assets"))
+        converted = c.get(path).json()["scenes"]
+        assert all(s["visual_path"].endswith(".mp4") for s in converted)
+        assert converted[0]["audio_path"] == before[0]["audio_path"]
+        assert converted[1:] == before[1:]
         rows = board(3)
         rows[0].narration = "An edit"
         result = c.put(
